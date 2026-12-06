@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Moominhouse Storybook</title>
+
+  <!-- Google Fonts: Fraunces for literary headings/quotes & DM Sans for clean UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ========================================================================
+       1. DESIGN TOKENS & TOVE JANSSON PASTEL INK PALETTE
+       ======================================================================== */
+    :root {
+      --sky-top: #c7dfdf;
+      --sky-mid: #e6e8d2;
+      --meadow: #b3c59b;
+      --meadow-deep: #98b081;
+      --paper: #fffdf7;
+      --parchment: #faf2df;
+      --ink: #465c58;
+      --ink-soft: #6c827c;
+      --slate-blue: #789bb0;
+      --slate-deep: #55788e;
+      --terracotta: #bd7469;
+      --terracotta-deep: #98554b;
+      --butter: #ebd089;
+      --sage: #8fb094;
+      --blush: #e4b5aa;
+      --lavender: #9c92b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--meadow) 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle watercolor paper grain texture across the book */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.28;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32  0 0 0 0 0.38  0 0 0 0 0.35  0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    }
+
+    h1, h2, h3, .font-story {
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 500;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--slate-deep);
+      outline-offset: 2px;
+    }
+
+    /* ========================================================================
+       2. MOON THRESHOLD GATE (#moon-gate)
+       ======================================================================== */
+    #moon-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(199, 223, 223, 0.96) 0%, rgba(230, 232, 210, 0.96) 56%, rgba(179, 197, 155, 0.96) 100%);
+      backdrop-filter: blur(5px);
+      transition: opacity 0.6s ease, visibility 0.6s ease, transform 0.6s ease;
+    }
+
+    #moon-gate.gate-unlocked {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-12px);
+      pointer-events: none;
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--paper);
+      border: 1.5px solid rgba(70, 92, 88, 0.35);
+      border-radius: 22px;
+      padding: 2rem 1.6rem;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(70, 92, 88, 0.14);
+      position: relative;
+    }
+
+    .gate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      background: var(--parchment);
+      border: 1px solid rgba(70, 92, 88, 0.25);
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 0.9rem;
+    }
+
+    .gate-question {
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.2rem, 3.2vw, 1.55rem);
+      color: var(--ink);
+      margin: 0.4rem 0 1.25rem;
+      line-height: 1.45;
+    }
+
+    .gate-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1.5px solid rgba(70, 92, 88, 0.35);
+      background: #fffefa;
+      font-size: 1rem;
+      color: var(--ink);
+      margin-bottom: 0.85rem;
+    }
+
+    .gate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+
+    .soft-btn {
+      border: 1px solid rgba(70, 92, 88, 0.32);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 0.55rem 1.2rem;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 2px 6px rgba(70, 92, 88, 0.08);
+    }
+
+    .soft-btn:hover {
+      background: var(--parchment);
+      transform: translateY(-1px);
+    }
+
+    .soft-btn.primary {
+      background: var(--slate-blue);
+      border-color: var(--slate-deep);
+      color: #fffdf8;
+    }
+
+    .soft-btn.primary:hover {
+      background: var(--slate-deep);
+    }
+
+    .soft-btn.active {
+      background: var(--butter);
+      border-color: rgba(70, 92, 88, 0.45);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .gate-hint {
+      margin-top: 0.9rem;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      background: var(--parchment);
+      border: 1px dashed rgba(70, 92, 88, 0.32);
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    .gate-feedback {
+      min-height: 1.5rem;
+      margin-top: 0.8rem;
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: 0.98rem;
+      color: var(--terracotta-deep);
+    }
+
+    .gate-feedback.ok {
+      color: #466e56;
+    }
+
+    @keyframes gentleNudge {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .nudge {
+      animation: gentleNudge 0.34s ease;
+    }
+
+    /* ========================================================================
+       3. STORYBOOK SHELL, HEADER & ILLUSTRATED MOOMINHOUSE SCENE
+       ======================================================================== */
+    .book-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 4rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 0.25rem;
+    }
+
+    .threshold-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(255, 253, 247, 0.78);
+      border: 1px solid rgba(70, 92, 88, 0.28);
+      font-size: 0.82rem;
+      color: var(--ink);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .threshold-btn:hover {
+      background: var(--paper);
+      transform: translateY(-1px);
+    }
+
+    .storybook-header {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    .kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 0.35rem;
+    }
+
+    .main-title {
+      font-size: clamp(2.1rem, 6vw, 3.6rem);
+      margin: 0;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1rem, 2.5vw, 1.22rem);
+      color: var(--ink-soft);
+      margin: 0.45rem 0 0;
+    }
+
+    .scene-frame {
+      max-width: 820px;
+      margin: 0.75rem auto 1.75rem;
+      background: rgba(255, 253, 247, 0.58);
+      border: 1px solid rgba(70, 92, 88, 0.24);
+      border-radius: 22px;
+      padding: 0.5rem;
+      box-shadow: 0 10px 28px rgba(70, 92, 88, 0.08);
+    }
+
+    .scene-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 17px;
+    }
+
+    @keyframes cloudDriftA {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(10px); }
+    }
+
+    @keyframes cloudDriftB {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(-11px); }
+    }
+
+    .cloud-a {
+      animation: cloudDriftA 9s ease-in-out infinite;
+    }
+
+    .cloud-b {
+      animation: cloudDriftB 11s ease-in-out infinite;
+    }
+
+    .cloud-letter-trigger {
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+
+    .cloud-letter-trigger:hover {
+      transform: translateY(-3px);
+    }
+
+    /* ========================================================================
+       4. STORYBOOK DOORS GRID
+       ======================================================================== */
+    .doors-heading {
+      text-align: center;
+      font-size: clamp(1.45rem, 3.5vw, 2rem);
+      margin: 0.5rem 0 0.35rem;
+    }
+
+    .doors-sub {
+      text-align: center;
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      color: var(--ink-soft);
+      margin: 0 0 1.5rem;
+      font-size: 0.98rem;
+    }
+
+    .doors-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .door-card {
+      background: transparent;
+      border: 0;
+      padding: 0.25rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.25s ease;
+    }
+
+    .door-card:hover {
+      transform: translateY(-6px);
+    }
+
+    .door-arch {
+      width: 112px;
+      height: 158px;
+      border-radius: 56px 56px 8px 8px;
+      border: 1.5px solid rgba(70, 92, 88, 0.45);
+      border-bottom-width: 4px;
+      background: var(--door-color, var(--slate-blue));
+      position: relative;
+      box-shadow:
+        inset 4px 0 0 rgba(255, 253, 247, 0.22),
+        0 7px 16px rgba(70, 92, 88, 0.13);
+      overflow: hidden;
+    }
+
+    .door-panel-line {
+      position: absolute;
+      inset: 14px 14px 20px;
+      border-radius: 42px 42px 4px 4px;
+      border: 1px solid rgba(255, 253, 247, 0.55);
+      pointer-events: none;
+    }
+
+    .door-glyph {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.3rem;
+      color: #fffdf8;
+      text-shadow: 0 1px 2px rgba(70, 92, 88, 0.35);
+      pointer-events: none;
+    }
+
+    .door-knob {
+      position: absolute;
+      right: 13px;
+      top: 63%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--butter);
+      border: 1px solid rgba(70, 92, 88, 0.45);
+    }
+
+    .door-title {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.08rem;
+      font-weight: 500;
+      margin-top: 0.75rem;
+      color: var(--ink);
+    }
+
+    .door-desc {
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      margin-top: 0.2rem;
+    }
+
+    /* ========================================================================
+       5. ROOM / PAGE VIEWS
+       ======================================================================== */
+    .room-view {
+      display: none;
+      animation: pageFade 0.35s ease;
+    }
+
+    .room-view.active {
+      display: block;
+    }
+
+    @keyframes pageFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-sheet {
+      background: var(--paper);
+      border: 1.5px solid rgba(70, 92, 88, 0.3);
+      border-radius: 22px;
+      padding: 1.5rem 1.25rem 2rem;
+      box-shadow: 0 12px 30px rgba(70, 92, 88, 0.1);
+    }
+
+    @media (min-width: 640px) {
+      .page-sheet {
+        padding: 2rem 2.25rem 2.4rem;
+      }
+    }
+
+    .page-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid rgba(70, 92, 88, 0.18);
+    }
+
+    .page-title {
+      margin: 0.15rem 0 0;
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+    }
+
+    .page-intro {
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      color: var(--ink-soft);
+      margin: 0 0 1.25rem;
+    }
+
+    .level-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .status-line {
+      min-height: 1.5rem;
+      text-align: center;
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      color: var(--ink);
+      margin: 0.85rem 0;
+    }
+
+    /* ========================================================================
+       6. SUDOKU STYLES
+       ======================================================================== */
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      width: min(100%, 378px);
+      margin: 0 auto;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+    }
+
+    .sudoku-cell {
+      width: 100%;
+      aspect-ratio: 1;
+      min-width: 0;
+      text-align: center;
+      border: 0.5px solid rgba(70, 92, 88, 0.25);
+      background: #fffefa;
+      font-size: clamp(0.95rem, 3.2vw, 1.2rem);
+      padding: 0;
+      border-radius: 0;
+    }
+
+    .sudoku-cell.given {
+      background: #ecefe2;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sudoku-cell.peer {
+      background: #f5f3e6;
+    }
+
+    .sudoku-cell.same-num {
+      background: #e2ede6;
+    }
+
+    .sudoku-cell.active-cell {
+      background: #fbf0cf;
+    }
+
+    .sudoku-cell.bad {
+      background: #f5cbc2;
+      color: #7c352b;
+    }
+
+    .sudoku-cell.b-right {
+      border-right: 2px solid var(--ink);
+    }
+
+    .sudoku-cell.b-bottom {
+      border-bottom: 2px solid var(--ink);
+    }
+
+    /* ========================================================================
+       7. WORD SEARCH STYLES
+       ======================================================================== */
+    .ws-words {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem 0.65rem;
+      margin-bottom: 1rem;
+    }
+
+    .ws-tag {
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+      background: var(--parchment);
+      border: 1px solid rgba(70, 92, 88, 0.24);
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .ws-tag.found {
+      text-decoration: line-through;
+      opacity: 0.55;
+      background: #e1ece3;
+    }
+
+    .ws-grid {
+      display: grid;
+      width: min(100%, 400px);
+      margin: 0 auto;
+      gap: 3px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .ws-cell {
+      aspect-ratio: 1;
+      min-width: 0;
+      border: 1px solid rgba(70, 92, 88, 0.24);
+      border-radius: 6px;
+      background: #fffefa;
+      font-weight: 600;
+      font-size: clamp(0.82rem, 2.8vw, 1.02rem);
+      padding: 0;
+      display: grid;
+      place-items: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .ws-cell.selecting {
+      background: var(--butter);
+    }
+
+    .ws-cell.found {
+      background: #b8d3be;
+      color: #2f453c;
+    }
+
+    /* ========================================================================
+       8. WORD OF THE DAY STYLES
+       ======================================================================== */
+    .lexicon-card {
+      max-width: 580px;
+      margin: 0 auto;
+      background: var(--parchment);
+      border: 1px solid rgba(70, 92, 88, 0.25);
+      border-radius: 18px;
+      padding: 1.5rem 1.25rem;
+      text-align: center;
+    }
+
+    .lexicon-word {
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(2rem, 6vw, 3rem);
+      color: var(--terracotta-deep);
+      margin: 0.35rem 0 0.15rem;
+    }
+
+    .lexicon-pos {
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      margin-bottom: 0.9rem;
+    }
+
+    .lexicon-def {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.12rem;
+      line-height: 1.6;
+      margin: 0 0 1rem;
+    }
+
+    .lexicon-quote {
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      border-top: 1px dashed rgba(70, 92, 88, 0.28);
+      padding-top: 0.9rem;
+      margin: 0.75rem 0 0.25rem;
+      color: var(--ink);
+    }
+
+    .lexicon-src {
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+    }
+
+    /* ========================================================================
+       9. WORD GUESS (WORDLE-LIKE) STYLES
+       ======================================================================== */
+    .guess-board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 52px));
+      gap: 6px;
+      justify-content: center;
+      margin: 0 auto 0.9rem;
+    }
+
+    .guess-tile {
+      height: 52px;
+      border: 1.5px solid rgba(70, 92, 88, 0.3);
+      border-radius: 8px;
+      background: #fffefa;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      transition: transform 0.2s ease, background-color 0.25s ease;
+    }
+
+    .guess-tile.filled {
+      border-color: var(--ink);
+    }
+
+    .guess-tile.g {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #fffdf8;
+    }
+
+    .guess-tile.y {
+      background: var(--butter);
+      border-color: #cfa958;
+      color: var(--ink);
+    }
+
+    .guess-tile.x {
+      background: #bcc4bd;
+      border-color: #bcc4bd;
+      color: #fffdf8;
+    }
+
+    @keyframes tileFlip {
+      0% { transform: rotateX(0deg); }
+      50% { transform: rotateX(90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+
+    .guess-tile.flip {
+      animation: tileFlip 0.45s ease both;
+    }
+
+    .keypad {
+      max-width: 500px;
+      margin: 0.75rem auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .keypad-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .key-btn {
+      min-width: 28px;
+      flex: 1;
+      max-width: 42px;
+      height: 42px;
+      padding: 0 4px;
+      border-radius: 7px;
+      border: 1px solid rgba(70, 92, 88, 0.32);
+      background: var(--parchment);
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .key-btn.wide {
+      max-width: 64px;
+      font-size: 0.76rem;
+    }
+
+    .key-btn.g {
+      background: var(--sage);
+      color: #fffdf8;
+      border-color: var(--sage);
+    }
+
+    .key-btn.y {
+      background: var(--butter);
+      color: var(--ink);
+      border-color: #cfa958;
+    }
+
+    .key-btn.x {
+      background: #bcc4bd;
+      color: #fffdf8;
+      border-color: #bcc4bd;
+    }
+
+    /* ========================================================================
+       10. QUOTE SHELF & CLOUD LETTER STYLES
+       ======================================================================== */
+    .quote-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .quote-feature {
+      max-width: 620px;
+      margin: 0 auto;
+      background: var(--parchment);
+      border-left: 4px solid var(--slate-blue);
+      border-radius: 4px 16px 16px 4px;
+      padding: 1.5rem 1.35rem;
+      text-align: center;
+    }
+
+    .quote-text {
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      line-height: 1.6;
+      margin: 0 0 0.75rem;
+    }
+
+    .quote-source {
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      letter-spacing: 0.04em;
+    }
+
+    .letter-sheet {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #fffcf3;
+      border: 1px solid rgba(70, 92, 88, 0.28);
+      border-radius: 16px;
+      padding: 1.5rem 1.35rem;
+      box-shadow: inset 0 0 36px rgba(185, 165, 125, 0.14);
+    }
+
+    @media (min-width: 640px) {
+      .letter-sheet {
+        padding: 2.1rem 2.25rem;
+      }
+    }
+
+    .letter-meta {
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+      padding-bottom: 0.85rem;
+      margin-bottom: 1.15rem;
+      border-bottom: 1px dashed rgba(70, 92, 88, 0.26);
+    }
+
+    .letter-body {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(1rem, 2.2vw, 1.12rem);
+      line-height: 1.82;
+      color: var(--ink);
+      margin: 0;
+      white-space: pre-line;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.55rem;
+      margin-top: 1.15rem;
+    }
+
+    .story-footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       MOON THRESHOLD GATE
+       ======================================================================== -->
+  <div id="moon-gate" role="dialog" aria-modal="true" aria-labelledby="moon-gate-title">
+    <div class="gate-card" id="moon-gate-card">
+      <div class="gate-badge">
+        <span>☾</span>
+        <span>Valley Threshold</span>
+        <span>✦</span>
+      </div>
+      <h2 id="moon-gate-title" class="page-title" style="text-align:center;">Before You Step Inside</h2>
+      <p class="gate-question">where does the moon go when shes not in the sky?</p>
+
+      <form id="moon-gate-form" novalidate>
+        <input
+          id="moon-answer-input"
+          class="gate-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Write a quiet answer..."
+          aria-label="Where does the moon go when she is not in the sky?"
+        />
+        <div class="gate-actions">
+          <button type="submit" class="soft-btn primary">Enter the Valley</button>
+          <button type="button" id="moon-hint-btn" class="soft-btn">Need a hint?</button>
+        </div>
+      </form>
+
+      <div id="moon-hint-box" class="gate-hint" hidden>
+        Perhaps she goes to meet the sun at an inn on a crossroad, or down by a starless sea, resting or waiting until evening.
+      </div>
+
+      <p id="moon-gate-feedback" class="gate-feedback" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN STORYBOOK CONTAINER
+       ======================================================================== -->
+  <div class="book-shell">
+    <div class="top-bar">
+      <button type="button" class="threshold-btn" onclick="openMoonGate()">
+        <span>☾</span>
+        <span>Threshold</span>
+      </button>
+    </div>
+
+    <!-- HOME VIEW -->
+    <main id="view-home" class="room-view active">
+      <header class="storybook-header">
+        <div class="kicker">A Quiet Illustrated Storybook</div>
+        <h1 class="main-title">The Moominhouse Storybook</h1>
+        <p class="subtitle">Pen-and-ink days, soft valley pastures, and doors into little worlds</p>
+      </header>
+
+      <!-- Tove Jansson Inspired Pen-and-Ink & Watercolor Valley Scene -->
+      <div class="scene-frame">
+        <svg class="scene-svg" viewBox="0 0 800 390" role="img" aria-label="Illustrated Moominhouse in Moominvalley with a clickable drifting cloud letter">
+          <defs>
+            <linearGradient id="valleySky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c4dddd" />
+              <stop offset="65%" stop-color="#e5e7d1" />
+              <stop offset="100%" stop-color="#c4d3a8" />
+            </linearGradient>
+            <pattern id="inkHatch" width="6" height="6" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#465c58" stroke-width="0.7" stroke-opacity="0.32" />
+            </pattern>
+            <pattern id="roofHatch" width="7" height="7" patternTransform="rotate(-28)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="#5e2f29" stroke-width="0.75" stroke-opacity="0.28" />
+            </pattern>
+          </defs>
+
+          <!-- Pastel Sky Wash -->
+          <rect x="0" y="0" width="800" height="275" fill="url(#valleySky)" />
+
+          <!-- Pale Sun & Fine Rays -->
+          <circle cx="118" cy="72" r="24" fill="#fff5cc" stroke="#465c58" stroke-width="1.1" stroke-opacity="0.45" />
+          <g stroke="#465c58" stroke-width="0.8" stroke-opacity="0.25" stroke-linecap="round">
+            <line x1="118" y1="36" x2="118" y2="42" />
+            <line x1="118" y1="102" x2="118" y2="108" />
+            <line x1="82" y1="72" x2="88" y2="72" />
+            <line x1="148" y1="72" x2="154" y2="72" />
+          </g>
+
+          <!-- Distant Lonely Mountains -->
+          <path d="M0 225 Q110 155 230 218 T470 205 T700 185 L800 205 V275 H0 Z" fill="#b4c6be" stroke="#465c58" stroke-width="1.1" />
+          <path d="M130 192 L152 215 M144 198 L164 218 M560 194 L584 216" stroke="#465c58" stroke-width="0.8" stroke-opacity="0.4" />
+
+          <!-- Left Drifting Cloud -->
+          <g class="cloud-a">
+            <path d="M210 82 C210 69, 229 66, 238 75 C248 61, 272 64, 277 79 C290 79, 293 94, 277 96 L210 96 C197 96, 197 82, 210 82 Z" fill="#fffdf7" stroke="#465c58" stroke-width="1.2" />
+            <path d="M216 91 H272" stroke="#465c58" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="3 3" />
+          </g>
+
+          <!-- Right Drifting Cloud Button (Opens Cloud Letter) -->
+          <g class="cloud-b">
+            <g
+              class="cloud-letter-trigger"
+              role="button"
+              tabindex="0"
+              aria-label="Open Cloud Letter"
+              onclick="openRoom('cloudletter')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openRoom('cloudletter');}"
+            >
+              <title>Open the letter tucked inside the drifting cloud</title>
+              <path d="M555 68 C555 54, 576 50, 587 61 C599 45, 626 48, 632 65 C646 65, 650 82, 632 84 L555 84 C541 84, 541 68, 555 68 Z" fill="#fffdf7" stroke="#465c58" stroke-width="1.35" />
+              <path d="M562 78 H626" stroke="#465c58" stroke-width="0.75" stroke-opacity="0.35" />
+              <text x="594" y="73" text-anchor="middle" fill="#465c58" font-family="Fraunces, Georgia, serif" font-style="italic" font-size="11.5">✉ cloud letter</text>
+            </g>
+          </g>
+
+          <!-- Rolling Valley Meadow -->
+          <path d="M0 258 Q190 228 400 256 T800 245 V390 H0 Z" fill="#b3c59b" stroke="#465c58" stroke-width="1.2" />
+          <path d="M0 302 Q240 278 480 306 T800 294 V390 H0 Z" fill="#9fb587" stroke="#465c58" stroke-width="1.1" />
+
+          <!-- Winding Valley Stream -->
+          <path d="M510 390 Q545 332 615 316 T765 292 L800 295 L800 326 Q715 336 655 355 T590 390 Z" fill="#b8d4d6" stroke="#465c58" stroke-width="1.15" />
+          <path d="M550 375 Q600 340 685 320 M610 355 Q665 335 730 315" stroke="#fffdf7" stroke-width="1" stroke-opacity="0.75" fill="none" stroke-linecap="round" />
+
+          <!-- Nordic Pine & Birch Trees with Ink Hatching -->
+          <g stroke="#465c58" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Left Pine -->
+            <rect x="98" y="215" width="7" height="52" fill="#8b735b" stroke-width="1.1" />
+            <polygon points="101,125 72,172 130,172" fill="#85a382" stroke-width="1.2" />
+            <polygon points="101,152 66,200 136,200" fill="#7a9978" stroke-width="1.2" />
+            <polygon points="101,180 62,226 140,226" fill="#6f8e6e" stroke-width="1.2" />
+
+            <!-- Far Left Birch -->
+            <path d="M46 286 L48 198" stroke="#465c58" stroke-width="4.5" />
+            <path d="M46 286 L48 198" stroke="#fffdf7" stroke-width="2.5" stroke-dasharray="7 5" />
+            <ellipse cx="48" cy="184" rx="22" ry="26" fill="#99b592" stroke-width="1.1" />
+
+            <!-- Right Pine & Birch -->
+            <rect x="688" y="205" width="7" height="52" fill="#8b735b" stroke-width="1.1" />
+            <polygon points="691,122 664,166 718,166" fill="#85a382" stroke-width="1.2" />
+            <polygon points="691,148 658,194 724,194" fill="#779675" stroke-width="1.2" />
+            <polygon points="691,175 654,218 728,218" fill="#6b8a6a" stroke-width="1.2" />
+          </g>
+
+          <!-- Tall Cylindrical Slate-Blue Moominhouse -->
+          <g id="moominhouse-tower">
+            <!-- Chimney & Wisps -->
+            <rect x="444" y="68" width="20" height="44" fill="#c68978" stroke="#465c58" stroke-width="1.2" />
+            <rect x="441" y="65" width="26" height="5" fill="#d9a594" stroke="#465c58" stroke-width="1.1" />
+            <path d="M454 56 Q446 42 456 30 T452 10" stroke="#465c58" stroke-width="0.9" stroke-opacity="0.45" fill="none" stroke-dasharray="3 3" />
+
+            <!-- Cylindrical Body -->
+            <rect x="334" y="138" width="132" height="178" rx="18" fill="#789bb0" stroke="#465c58" stroke-width="1.35" />
+            <!-- Right-side Crosshatch Shading -->
+            <path d="M412 138 H466 V298 Q466 316 448 316 H412 Z" fill="url(#inkHatch)" />
+
+            <!-- Subtle Horizontal Clapboard Lines -->
+            <g stroke="#465c58" stroke-width="0.7" stroke-opacity="0.28">
+              <line x1="336" y1="176" x2="464" y2="176" />
+              <line x1="336" y1="214" x2="464" y2="214" />
+              <line x1="336" y1="252" x2="464" y2="252" />
+              <line x1="336" y1="286" x2="464" y2="286" />
+            </g>
+
+            <!-- Terracotta Conical Roof -->
+            <path d="M314 144 Q400 124 486 144 L400 36 Z" fill="#bd7469" stroke="#465c58" stroke-width="1.35" stroke-linejoin="round" />
+            <path d="M400 36 L486 144 Q442 132 400 132 Z" fill="url(#roofHatch)" />
+            <ellipse cx="400" cy="144" rx="86" ry="8" fill="none" stroke="#465c58" stroke-width="1.1" />
+
+            <!-- Upper & Lower Arched Windows -->
+            <g stroke="#465c58" stroke-width="1.2">
+              <path d="M382 195 v-15 a18 18 0 0 1 36 0 v15 z" fill="#fff8e3" />
+              <line x1="400" y1="162" x2="400" y2="195" />
+              <line x1="382" y1="180" x2="418" y2="180" />
+
+              <path d="M386 250 v-12 a14 14 0 0 1 28 0 v12 z" fill="#fff8e3" />
+              <line x1="400" y1="224" x2="400" y2="250" />
+              <line x1="386" y1="238" x2="414" y2="238" />
+            </g>
+
+            <!-- Front Arched Door -->
+            <path d="M383 316 v-32 a17 17 0 0 1 34 0 v32 z" fill="#a86358" stroke="#465c58" stroke-width="1.3" />
+            <circle cx="409" cy="299" r="2.2" fill="#ebd089" stroke="#465c58" stroke-width="0.8" />
+
+            <!-- Side Veranda & Balcony -->
+            <rect x="242" y="274" width="92" height="42" fill="#f7eed8" stroke="#465c58" stroke-width="1.2" />
+            <path d="M234 274 h108 l-18 -24 h-72 z" fill="#bd7469" stroke="#465c58" stroke-width="1.25" stroke-linejoin="round" />
+            <g stroke="#465c58" stroke-width="1">
+              <line x1="258" y1="274" x2="258" y2="316" />
+              <line x1="278" y1="274" x2="278" y2="316" />
+              <line x1="298" y1="274" x2="298" y2="316" />
+              <line x1="318" y1="274" x2="318" y2="316" />
+            </g>
+          </g>
+
+          <!-- Delicate Botanical Ferns & Wildflowers in Foreground -->
+          <g stroke="#465c58" stroke-linecap="round" fill="none">
+            <!-- Fern tufts -->
+            <path d="M165 348 Q154 326 144 316 M165 348 Q165 322 165 308 M165 348 Q176 326 186 316" stroke-width="1.2" />
+            <path d="M495 354 Q484 334 474 324 M495 354 Q495 330 495 316 M495 354 Q506 334 516 324" stroke-width="1.2" />
+          </g>
+
+          <!-- Wildflowers -->
+          <g stroke="#465c58" stroke-width="0.9">
+            <circle cx="215" cy="342" r="4" fill="#fff8e3" />
+            <circle cx="215" cy="342" r="1.4" fill="#ebd089" stroke="none" />
+
+            <circle cx="288" cy="355" r="4.2" fill="#f2c4ba" />
+            <circle cx="288" cy="355" r="1.4" fill="#ebd089" stroke="none" />
+
+            <circle cx="442" cy="346" r="4" fill="#fff8e3" />
+            <circle cx="442" cy="346" r="1.4" fill="#ebd089" stroke="none" />
+
+            <circle cx="536" cy="336" r="4.2" fill="#f2c4ba" />
+            <circle cx="536" cy="336" r="1.4" fill="#ebd089" stroke="none" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Five Storybook Doors -->
+      <h2 class="doors-heading">Which Door Will You Open?</h2>
+      <p class="doors-sub">Each painted door opens into a quiet pastime or reading nook</p>
+
+      <div class="doors-grid">
+        <button type="button" class="door-card" style="--door-color:#789bb0" onclick="openRoom('sudoku')">
+          <span class="door-arch">
+            <span class="door-panel-line"></span>
+            <span class="door-glyph">9×9</span>
+            <span class="door-knob"></span>
+          </span>
+          <span class="door-title">Sudoku Parlor</span>
+          <span class="door-desc">Gentle grids of 1 to 9</span>
+        </button>
+
+        <button type="button" class="door-card" style="--door-color:#bd7469" onclick="openRoom('wordsearch')">
+          <span class="door-arch">
+            <span class="door-panel-line"></span>
+            <span class="door-glyph">ABC</span>
+            <span class="door-knob"></span>
+          </span>
+          <span class="door-title">Word Search</span>
+          <span class="door-desc">Hidden words in the grass</span>
+        </button>
+
+        <button type="button" class="door-card" style="--door-color:#d8b56c" onclick="openRoom('daily')">
+          <span class="door-arch">
+            <span class="door-panel-line"></span>
+            <span class="door-glyph">✿</span>
+            <span class="door-knob"></span>
+          </span>
+          <span class="door-title">Word of the Day</span>
+          <span class="door-desc">A small bookish lexicon</span>
+        </button>
+
+        <button type="button" class="door-card" style="--door-color:#87a88a" onclick="openRoom('wordguess')">
+          <span class="door-arch">
+            <span class="door-panel-line"></span>
+            <span class="door-glyph">✦</span>
+            <span class="door-knob"></span>
+          </span>
+          <span class="door-title">Word Guess</span>
+          <span class="door-desc">Five-letter morning riddle</span>
+        </button>
+
+        <button type="button" class="door-card" style="--door-color:#988cb8" onclick="openRoom('quotes')">
+          <span class="door-arch">
+            <span class="door-panel-line"></span>
+            <span class="door-glyph">☾</span>
+            <span class="door-knob"></span>
+          </span>
+          <span class="door-title">Quote Shelf</span>
+          <span class="door-desc">Bluey, Starless Sea &amp; Moomins</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ========================================================================
+         ROOM 1: SUDOKU PARLOR
+         ======================================================================== -->
+    <section id="view-sudoku" class="room-view" aria-labelledby="title-sudoku">
+      <div class="page-sheet">
+        <div class="page-top">
+          <div>
+            <div class="kicker">Room I • Numbers</div>
+            <h2 id="title-sudoku" class="page-title">Sudoku Parlor</h2>
+          </div>
+          <button type="button" class="soft-btn" onclick="goHome()">← Back to Moominhouse</button>
+        </div>
+
+        <p class="page-intro">Fill every row, column, and 3×3 garden square with digits 1 through 9.</p>
+
+        <div class="level-bar" id="sudoku-levels"></div>
+        <div id="sudoku-grid" class="sudoku-grid" role="grid" aria-label="Sudoku grid"></div>
+        <p id="sudoku-status" class="status-line" aria-live="polite"></p>
+
+        <div class="action-row">
+          <button type="button" class="soft-btn primary" onclick="checkSudoku()">Check Grid</button>
+          <button type="button" class="soft-btn" onclick="hintSudoku()">Gentle Hint</button>
+          <button type="button" class="soft-btn" onclick="clearSudoku()">Clear Marks</button>
+          <button type="button" class="soft-btn" onclick="newSudoku()">New Puzzle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         ROOM 2: WORD SEARCH
+         ======================================================================== -->
+    <section id="view-wordsearch" class="room-view" aria-labelledby="title-wordsearch">
+      <div class="page-sheet">
+        <div class="page-top">
+          <div>
+            <div class="kicker">Room II • Meadow</div>
+            <h2 id="title-wordsearch" class="page-title">Word Search</h2>
+          </div>
+          <button type="button" class="soft-btn" onclick="goHome()">← Back to Moominhouse</button>
+        </div>
+
+        <p class="page-intro">Drag across letters or tap the first and last letter of each hidden word.</p>
+
+        <div class="level-bar" id="ws-levels"></div>
+        <div id="ws-words" class="ws-words"></div>
+        <div id="ws-grid" class="ws-grid"></div>
+        <p id="ws-status" class="status-line" aria-live="polite"></p>
+
+        <div class="action-row">
+          <button type="button" class="soft-btn" onclick="clearWsSelection()">Clear Selection</button>
+          <button type="button" class="soft-btn primary" onclick="newWordSearch()">New Grid</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         ROOM 3: WORD OF THE DAY
+         ======================================================================== -->
+    <section id="view-daily" class="room-view" aria-labelledby="title-daily">
+      <div class="page-sheet">
+        <div class="page-top">
+          <div>
+            <div class="kicker">Room III • Lexicon</div>
+            <h2 id="title-daily" class="page-title">Word of the Day</h2>
+          </div>
+          <button type="button" class="soft-btn" onclick="goHome()">← Back to Moominhouse</button>
+        </div>
+
+        <p class="page-intro">A small collection of quiet words from valleys, seas, and turning pages.</p>
+
+        <div class="lexicon-card">
+          <div id="daily-date" class="lexicon-pos"></div>
+          <h3 id="daily-word" class="lexicon-word"></h3>
+          <div id="daily-pos" class="lexicon-pos"></div>
+          <p id="daily-def" class="lexicon-def"></p>
+          <p id="daily-quote" class="lexicon-quote"></p>
+          <div id="daily-src" class="lexicon-src"></div>
+        </div>
+
+        <p id="daily-status" class="status-line" aria-live="polite"></p>
+
+        <div class="action-row">
+          <button type="button" class="soft-btn" onclick="stepDaily(-1)">← Previous</button>
+          <button type="button" class="soft-btn" onclick="stepDaily(0)">Today’s Word</button>
+          <button type="button" class="soft-btn" onclick="stepDaily(1)">Next →</button>
+          <button type="button" class="soft-btn primary" onclick="copyDailyWord()">Copy Entry</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         ROOM 4: WORD GUESS (WORDLE-LIKE)
+         ======================================================================== -->
+    <section id="view-wordguess" class="room-view" aria-labelledby="title-wordguess">
+      <div class="page-sheet">
+        <div class="page-top">
+          <div>
+            <div class="kicker">Room IV • Riddle</div>
+            <h2 id="title-wordguess" class="page-title">Word Guess</h2>
+          </div>
+          <button type="button" class="soft-btn" onclick="goHome()">← Back to Moominhouse</button>
+        </div>
+
+        <p class="page-intro">Guess the five-letter word. Sage green means exact spot; butter gold means in the word.</p>
+
+        <div class="level-bar" id="wg-levels"></div>
+        <div id="wg-board" class="guess-board" aria-label="Word guess board"></div>
+        <p id="wg-status" class="status-line" aria-live="polite"></p>
+        <div id="wg-keypad" class="keypad" aria-label="On-screen letter keys"></div>
+
+        <div class="action-row">
+          <button type="button" class="soft-btn primary" onclick="newWordGuess()">New Word</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         ROOM 5: QUOTE SHELF (BLUEY, THE STARLESS SEA & THE MOOMINS)
+         ======================================================================== -->
+    <section id="view-quotes" class="room-view" aria-labelledby="title-quotes">
+      <div class="page-sheet">
+        <div class="page-top">
+          <div>
+            <div class="kicker">Room V • Stories</div>
+            <h2 id="title-quotes" class="page-title">Quote Shelf</h2>
+          </div>
+          <button type="button" class="soft-btn" onclick="goHome()">← Back to Moominhouse</button>
+        </div>
+
+        <p class="page-intro">Lines kept tucked between pages from Bluey, The Starless Sea, and Moomintroll.</p>
+
+        <div class="quote-tabs" id="quote-tabs">
+          <button type="button" class="soft-btn active" data-cat="all">All Stories</button>
+          <button type="button" class="soft-btn" data-cat="bluey">Bluey</button>
+          <button type="button" class="soft-btn" data-cat="starless">The Starless Sea</button>
+          <button type="button" class="soft-btn" data-cat="moomin">Moomintroll</button>
+        </div>
+
+        <div class="quote-feature">
+          <p id="quote-text" class="quote-text"></p>
+          <div id="quote-source" class="quote-source"></div>
+        </div>
+
+        <p id="quote-status" class="status-line" aria-live="polite"></p>
+
+        <div class="action-row">
+          <button type="button" class="soft-btn primary" onclick="drawQuote()">Another Quote</button>
+          <button type="button" class="soft-btn" onclick="copyQuote()">Copy Quote</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         CLOUD LETTER ROOM (#view-cloudletter)
+         ======================================================================== -->
+    <section id="view-cloudletter" class="room-view" aria-labelledby="title-cloudletter">
+      <div class="page-sheet">
+        <div class="page-top">
+          <div>
+            <div class="kicker">Above the Valley • Drifting Cloud</div>
+            <h2 id="title-cloudletter" class="page-title">A Letter in the Cloud</h2>
+          </div>
+          <button type="button" class="soft-btn" onclick="goHome()">← Back to Moominhouse</button>
+        </div>
+
+        <article class="letter-sheet">
+          <div class="letter-meta">✉ Tucked inside a passing cloud above Moominvalley</div>
+          <p id="cloud-letter-text" class="letter-body">Life is hardly ever fair. You have mentioned before how sometimes it appears we do not speak the same language, and today I have to agree. I want to make you a website because I somewhat think I can't speak your language of code and commas and I don't think it's a bad thing mostly. But sometimes like, I used to make you things to evidence my love, like that notebook i gave you when you went with your shooter squad on a day out and i stayed behind in the hostel and how we made those journals and gave each other some part of it in writing during my recent trip, which feels less and less recent every day. I carry with me countless reminders of your existence and countless reminders that I am loved, by you. Reminders in the form of books on my windowsill and bookmarks made by you and letters upon letters and messages and emails and pictures of you and fandoms-in-law and fandoms together and games we like and apps we both have to twin with and words borrowed from each other's vocabulary. I think it is that we are so different that we have so many opportunities to add to and willingly and purposefully overlap our existence; not as a residue or side effect but as a purposeful proof created to evidence our co-existence. I am not too intelligent in the matter of code, so i had to do the unthinkable and take help from artificial intelligent beings and create this for you as a token that mostly just says fomo but also that I love you and think of you always.</p>
+        </article>
+
+        <p id="cloud-copy-status" class="status-line" aria-live="polite"></p>
+
+        <div class="action-row">
+          <button type="button" class="soft-btn primary" onclick="copyCloudLetter()">Copy letter</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="story-footer">
+      Drawn in fine ink and pale pastel washes for quiet afternoons.
+    </footer>
+  </div>
+
+  <script>
+    /* ========================================================================
+       A. MOON THRESHOLD GATE LOGIC
+       ======================================================================== */
+    const ACCEPTED_MOON_PHRASES = [
+      "meet the sun",
+      "the sun",
+      "at the inn",
+      "to the inn",
+      "inn on the crossroad",
+      "inn on the crossroads",
+      "crossroad",
+      "crossroads",
+      "starless sea",
+      "sea"
+    ];
+
+    function cleanMoonText(str) {
+      return (str || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stripMoonFillers(str) {
+      return cleanMoonText(str)
+        .replace(/\b(to|the|a|an|at|in|on|of|she|shes|is|goes|go|by|for|with|and|or|where|does|moon)\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function checkMoonAnswer(rawAnswer) {
+      const cleaned = cleanMoonText(rawAnswer);
+      const stripped = stripMoonFillers(rawAnswer);
+      if (!cleaned && !stripped) return false;
+
+      return ACCEPTED_MOON_PHRASES.some(phrase => {
+        const cleanPhrase = cleanMoonText(phrase);
+        const strippedPhrase = stripMoonFillers(phrase);
+        const rawMatch = cleanPhrase.length > 0 && cleaned.includes(cleanPhrase);
+        const strippedMatch = strippedPhrase.length > 0 && stripped.includes(strippedPhrase);
+        return rawMatch || strippedMatch;
+      });
+    }
+
+    function openMoonGate() {
+      const gate = document.getElementById("moon-gate");
+      const input = document.getElementById("moon-answer-input");
+      const feedback = document.getElementById("moon-gate-feedback");
+      feedback.textContent = "";
+      feedback.classList.remove("ok");
+      gate.classList.remove("gate-unlocked");
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function closeMoonGate() {
+      const gate = document.getElementById("moon-gate");
+      gate.classList.add("gate-unlocked");
+    }
+
+    document.getElementById("moon-hint-btn").addEventListener("click", () => {
+      const box = document.getElementById("moon-hint-box");
+      box.hidden = !box.hidden;
+    });
+
+    document.getElementById("moon-gate-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("moon-answer-input");
+      const card = document.getElementById("moon-gate-card");
+      const feedback = document.getElementById("moon-gate-feedback");
+      const answer = input.value;
+
+      if (!answer.trim()) {
+        feedback.textContent = "A soft word or two is enough—where might she go?";
+        feedback.classList.remove("ok");
+        card.classList.remove("nudge");
+        void card.offsetWidth;
+        card.classList.add("nudge");
+        return;
+      }
+
+      if (checkMoonAnswer(answer)) {
+        feedback.textContent = "The latch turns softly... step into Moominvalley.";
+        feedback.classList.add("ok");
+        setTimeout(() => {
+          closeMoonGate();
+        }, 420);
+      } else {
+        feedback.textContent = "Not quite—think of meeting the sun, an inn on a crossroad, or a starless sea.";
+        feedback.classList.remove("ok");
+        card.classList.remove("nudge");
+        void card.offsetWidth;
+        card.classList.add("nudge");
+      }
+    });
+
+    /* ========================================================================
+       B. SHARED HELPERS, CLIPBOARD & ROOM NAVIGATION
+       ======================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function copyTextSafely(text, onDone) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(
+          () => onDone(true),
+          () => fallbackCopy(text, onDone)
+        );
+      } else {
+        fallbackCopy(text, onDone);
+      }
+    }
+
+    function fallbackCopy(text, onDone) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(area);
+      onDone(ok);
+    }
+
+    const roomInitialized = {};
+    const roomInitializers = {
+      sudoku: () => newSudoku(),
+      wordsearch: () => newWordSearch(),
+      daily: () => stepDaily(0),
+      wordguess: () => newWordGuess(),
+      quotes: () => drawQuote()
+    };
+
+    function openRoom(roomName) {
+      document.querySelectorAll(".room-view").forEach(view => {
+        view.classList.remove("active");
+      });
+      const target = document.getElementById("view-" + roomName);
+      if (target) {
+        target.classList.add("active");
+      }
+      if (!roomInitialized[roomName] && roomInitializers[roomName]) {
+        roomInitializers[roomName]();
+        roomInitialized[roomName] = true;
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHome() {
+      openRoom("home");
+    }
+
+    function copyCloudLetter() {
+      const text = document.getElementById("cloud-letter-text").textContent || "";
+      const status = document.getElementById("cloud-copy-status");
+      copyTextSafely(text, ok => {
+        status.textContent = ok
+          ? "The letter has been copied to your clipboard."
+          : "Unable to copy automatically—you can select and copy the text directly.";
+      });
+    }
+
+    /* ========================================================================
+       C. DIFFICULTY LEVEL BUTTONS
+       ======================================================================== */
+    const LEVELS = {
+      sudoku: 1,
+      wordsearch: 1,
+      wordguess: 1
+    };
+
+    const LEVEL_LABELS = ["Gentle", "Meadow", "Brisk"];
+
+    function buildLevelBar(containerId, gameKey, onChange) {
+      const bar = document.getElementById(containerId);
+      bar.innerHTML = "";
+      LEVEL_LABELS.forEach((label, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "soft-btn" + (LEVELS[gameKey] === idx ? " active" : "");
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          LEVELS[gameKey] = idx;
+          [...bar.children].forEach((child, cIdx) => {
+            child.classList.toggle("active", cIdx === idx);
+          });
+          onChange();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    /* ========================================================================
+       D. SUDOKU GAME
+       ======================================================================== */
+    let sudokuSolution = [];
+    let sudokuGivenMask = [];
+    let activeSudokuIndex = -1;
+
+    function generateSolvedSudoku() {
+      const board = Array.from({ length: 9 }, () => Array(9).fill(0));
+
+      function canPlace(r, c, val) {
+        for (let i = 0; i < 9; i++) {
+          if (board[r][i] === val || board[i][c] === val) return false;
+        }
+        const br = Math.floor(r / 3) * 3;
+        const bc = Math.floor(c / 3) * 3;
+        for (let dr = 0; dr < 3; dr++) {
+          for (let dc = 0; dc < 3; dc++) {
+            if (board[br + dr][bc + dc] === val) return false;
+          }
+        }
+        return true;
+      }
+
+      function solveCell(idx) {
+        if (idx === 81) return true;
+        const r = Math.floor(idx / 9);
+        const c = idx % 9;
+        for (const num of shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9])) {
+          if (canPlace(r, c, num)) {
+            board[r][c] = num;
+            if (solveCell(idx + 1)) return true;
+            board[r][c] = 0;
+          }
+        }
+        return false;
+      }
+
+      solveCell(0);
+      return board;
+    }
+
+    function newSudoku() {
+      const solved = generateSolvedSudoku();
+      sudokuSolution = solved.flat();
+      const holeCounts = [30, 42, 52];
+      const holes = new Set();
+      while (holes.size < holeCounts[LEVELS.sudoku]) {
+        holes.add(Math.floor(Math.random() * 81));
+      }
+      sudokuGivenMask = Array.from({ length: 81 }, (_, idx) => !holes.has(idx));
+      activeSudokuIndex = -1;
+
+      const grid = document.getElementById("sudoku-grid");
+      grid.innerHTML = "";
+
+      for (let idx = 0; idx < 81; idx++) {
+        const r = Math.floor(idx / 9);
+        const c = idx % 9;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 1;
+        input.inputMode = "numeric";
+        input.className = "sudoku-cell";
+        if (c % 3 === 2 && c < 8) input.classList.add("b-right");
+        if (r % 3 === 2 && r < 8) input.classList.add("b-bottom");
+
+        if (sudokuGivenMask[idx]) {
+          input.value = String(sudokuSolution[idx]);
+          input.readOnly = true;
+          input.classList.add("given");
+        }
+
+        input.addEventListener("focus", () => {
+          activeSudokuIndex = idx;
+          highlightSudokuPeers(idx);
+        });
+
+        input.addEventListener("input", () => {
+          input.value = input.value.replace(/[^1-9]/g, "").slice(0, 1);
+          input.classList.remove("bad");
+          highlightSudokuPeers(idx);
+        });
+
+        input.addEventListener("keydown", (e) => {
+          let nextIdx = null;
+          if (e.key === "ArrowRight" && c < 8) nextIdx = idx + 1;
+          else if (e.key === "ArrowLeft" && c > 0) nextIdx = idx - 1;
+          else if (e.key === "ArrowDown" && r < 8) nextIdx = idx + 9;
+          else if (e.key === "ArrowUp" && r > 0) nextIdx = idx - 9;
+          else if ((e.key === "Backspace" || e.key === "Delete") && !sudokuGivenMask[idx]) {
+            input.value = "";
+            input.classList.remove("bad");
+          }
+          if (nextIdx !== null) {
+            e.preventDefault();
+            grid.children[nextIdx].focus();
+          }
+        });
+
+        grid.appendChild(input);
+      }
+
+      document.getElementById("sudoku-status").textContent = "A fresh garden grid is ready.";
+    }
+
+    function highlightSudokuPeers(focusIdx) {
+      const cells = [...document.getElementById("sudoku-grid").children];
+      const fr = Math.floor(focusIdx / 9);
+      const fc = focusIdx % 9;
+      const fBoxR = Math.floor(fr / 3);
+      const fBoxC = Math.floor(fc / 3);
+      const focusVal = cells[focusIdx] ? cells[focusIdx].value : "";
+
+      cells.forEach((cell, idx) => {
+        const r = Math.floor(idx / 9);
+        const c = idx % 9;
+        const samePeer = r === fr || c === fc || (Math.floor(r / 3) === fBoxR && Math.floor(c / 3) === fBoxC);
+        const sameDigit = focusVal !== "" && cell.value === focusVal;
+
+        cell.classList.toggle("active-cell", idx === focusIdx);
+        cell.classList.toggle("peer", idx !== focusIdx && samePeer);
+        cell.classList.toggle("same-num", idx !== focusIdx && sameDigit);
+      });
+    }
+
+    function checkSudoku() {
+      const cells = [...document.getElementById("sudoku-grid").children];
+      const vals = cells.map(c => Number(c.value) || 0);
+      const badIndices = new Set();
+
+      function markDupes(indices) {
+        const seen = {};
+        indices.forEach(idx => {
+          const n = vals[idx];
+          if (!n) return;
+          if (!seen[n]) seen[n] = [];
+          seen[n].push(idx);
+        });
+        Object.values(seen).forEach(group => {
+          if (group.length > 1) group.forEach(i => badIndices.add(i));
+        });
+      }
+
+      for (let k = 0; k < 9; k++) {
+        markDupes(Array.from({ length: 9 }, (_, m) => k * 9 + m));
+        markDupes(Array.from({ length: 9 }, (_, m) => m * 9 + k));
+        const br = Math.floor(k / 3) * 3;
+        const bc = (k % 3) * 3;
+        const box = [];
+        for (let dr = 0; dr < 3; dr++) {
+          for (let dc = 0; dc < 3; dc++) {
+            box.push((br + dr) * 9 + (bc + dc));
+          }
+        }
+        markDupes(box);
+      }
+
+      cells.forEach((cell, idx) => {
+        cell.classList.toggle("bad", badIndices.has(idx) && !sudokuGivenMask[idx]);
+      });
+
+      const status = document.getElementById("sudoku-status");
+      if (badIndices.size > 0) {
+        status.textContent = "A few numbers repeat in a row, column, or square.";
+      } else if (vals.every(v => v >= 1 && v <= 9)) {
+        status.textContent = "Every square fits together cleanly. Well done!";
+      } else {
+        status.textContent = "No clashes so far—keep filling the open spaces.";
+      }
+    }
+
+    function hintSudoku() {
+      const cells = [...document.getElementById("sudoku-grid").children];
+      const candidates = [];
+      cells.forEach((cell, idx) => {
+        if (!sudokuGivenMask[idx] && Number(cell.value) !== sudokuSolution[idx]) {
+          candidates.push(idx);
+        }
+      });
+
+      const status = document.getElementById("sudoku-status");
+      if (!candidates.length) {
+        status.textContent = "Every square already matches the solution.";
+        return;
+      }
+
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      cells[pick].value = String(sudokuSolution[pick]);
+      cells[pick].classList.remove("bad");
+      cells[pick].focus();
+      status.textContent = "Placed a quiet hint in one of the squares.";
+    }
+
+    function clearSudoku() {
+      const cells = [...document.getElementById("sudoku-grid").children];
+      cells.forEach((cell, idx) => {
+        if (!sudokuGivenMask[idx]) {
+          cell.value = "";
+          cell.classList.remove("bad");
+        }
+      });
+      if (activeSudokuIndex >= 0) highlightSudokuPeers(activeSudokuIndex);
+      document.getElementById("sudoku-status").textContent = "Cleared your penciled entries.";
+    }
+
+    /* ========================================================================
+       E. WORD SEARCH GAME
+       ======================================================================== */
+    const VALLEY_WORDS = [
+      "MOOMIN",
+      "SNUFKIN",
+      "VALLEY",
+      "LANTERN",
+      "RIVER",
+      "COMET",
+      "STORY",
+      "MEADOW",
+      "CLOUD",
+      "BRIDGE"
+    ];
+
+    let wsState = {
+      size: 10,
+      grid: [],
+      words: [],
+      foundWords: new Set(),
+      foundCells: new Set(),
+      previewCells: [],
+      anchorCell: null,
+      dragging: false
+    };
+
+    function newWordSearch() {
+      const lv = LEVELS.wordsearch;
+      const size = [9, 10, 12][lv];
+      const count = [6, 8, 10][lv];
+      const dirs = [
+        [0, 1],
+        [1, 0],
+        [1, 1],
+        [-1, 1],
+        [0, -1],
+        [-1, 0],
+        [-1, -1],
+        [1, -1]
+      ].slice(0, [2, 4, 8][lv]);
+
+      const board = Array.from({ length: size }, () => Array(size).fill(""));
+      const placed = [];
+
+      shuffleArray(VALLEY_WORDS)
+        .slice(0, count)
+        .forEach(word => {
+          for (let attempt = 0; attempt < 250; attempt++) {
+            const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
+            const r0 = Math.floor(Math.random() * size);
+            const c0 = Math.floor(Math.random() * size);
+            const rEnd = r0 + dr * (word.length - 1);
+            const cEnd = c0 + dc * (word.length - 1);
+            if (rEnd < 0 || rEnd >= size || cEnd < 0 || cEnd >= size) continue;
+
+            let fits = true;
+            for (let i = 0; i < word.length; i++) {
+              const ch = board[r0 + dr * i][c0 + dc * i];
+              if (ch && ch !== word[i]) {
+                fits = false;
+                break;
+              }
+            }
+            if (!fits) continue;
+
+            for (let i = 0; i < word.length; i++) {
+              board[r0 + dr * i][c0 + dc * i] = word[i];
+            }
+            placed.push(word);
+            break;
+          }
+        });
+
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const filled = board.map(row =>
+        row.map(ch => ch || alphabet[Math.floor(Math.random() * alphabet.length)])
+      );
+
+      wsState = {
+        size,
+        grid: filled,
+        words: placed,
+        foundWords: new Set(),
+        foundCells: new Set(),
+        previewCells: [],
+        anchorCell: null,
+        dragging: false
+      };
+
+      const gridEl = document.getElementById("ws-grid");
+      gridEl.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`;
+      gridEl.innerHTML = "";
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ws-cell";
+          btn.textContent = filled[r][c];
+          btn.dataset.r = String(r);
+          btn.dataset.c = String(c);
+          gridEl.appendChild(btn);
+        }
+      }
+
+      renderWordSearchUI();
+    }
+
+    function wsCellAtPoint(x, y) {
+      const el = document.elementFromPoint(x, y);
+      return el && el.classList.contains("ws-cell") ? el : null;
+    }
+
+    function wsLineBetween(a, b) {
+      const dr = b[0] - a[0];
+      const dc = b[1] - a[1];
+      if (!(dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc))) {
+        return [a];
+      }
+      const steps = Math.max(Math.abs(dr), Math.abs(dc));
+      const stepR = Math.sign(dr);
+      const stepC = Math.sign(dc);
+      const line = [];
+      for (let i = 0; i <= steps; i++) {
+        line.push([a[0] + stepR * i, a[1] + stepC * i]);
+      }
+      return line;
+    }
+
+    function commitWsSelection(coords) {
+      if (!coords || coords.length === 0) return;
+      const forward = coords.map(([r, c]) => wsState.grid[r][c]).join("");
+      const backward = [...forward].reverse().join("");
+      const matched = wsState.words.find(w => w === forward || w === backward);
+
+      if (matched && !wsState.foundWords.has(matched)) {
+        wsState.foundWords.add(matched);
+        coords.forEach(([r, c]) => {
+          wsState.foundCells.add(r * wsState.size + c);
+        });
+      }
+    }
+
+    function renderWordSearchUI() {
+      const wordsBox = document.getElementById("ws-words");
+      wordsBox.innerHTML = wsState.words
+        .map(w => `<span class="ws-tag${wsState.foundWords.has(w) ? " found" : ""}">${w}</span>`)
+        .join("");
+
+      const previewSet = new Set(wsState.previewCells.map(([r, c]) => r * wsState.size + c));
+      const cells = [...document.getElementById("ws-grid").children];
+      cells.forEach((cell, idx) => {
+        cell.classList.toggle("found", wsState.foundCells.has(idx));
+        cell.classList.toggle("selecting", previewSet.has(idx));
+      });
+
+      const status = document.getElementById("ws-status");
+      if (wsState.foundWords.size === wsState.words.length) {
+        status.textContent = "Every hidden word in the meadow has been found.";
+      } else {
+        status.textContent = `Found ${wsState.foundWords.size} of ${wsState.words.length} words.`;
+      }
+    }
+
+    function clearWsSelection() {
+      wsState.previewCells = [];
+      wsState.anchorCell = null;
+      wsState.dragging = false;
+      renderWordSearchUI();
+    }
+
+    (function wireWordSearchEvents() {
+      const gridEl = document.getElementById("ws-grid");
+
+      gridEl.addEventListener("pointerdown", e => {
+        const cell = wsCellAtPoint(e.clientX, e.clientY);
+        if (!cell) return;
+        e.preventDefault();
+        const rc = [Number(cell.dataset.r), Number(cell.dataset.c)];
+
+        // Support tap-first / tap-second selection in addition to drag
+        if (!wsState.dragging && wsState.anchorCell) {
+          const line = wsLineBetween(wsState.anchorCell, rc);
+          commitWsSelection(line);
+          wsState.anchorCell = null;
+          wsState.previewCells = [];
+          renderWordSearchUI();
+          return;
+        }
+
+        wsState.dragging = true;
+        wsState.anchorCell = rc;
+        wsState.previewCells = [rc];
+        renderWordSearchUI();
+      });
+
+      gridEl.addEventListener("pointermove", e => {
+        if (!wsState.dragging || !wsState.anchorCell) return;
+        const cell = wsCellAtPoint(e.clientX, e.clientY);
+        if (!cell) return;
+        const rc = [Number(cell.dataset.r), Number(cell.dataset.c)];
+        wsState.previewCells = wsLineBetween(wsState.anchorCell, rc);
+        renderWordSearchUI();
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (!wsState.dragging) return;
+        wsState.dragging = false;
+        if (wsState.previewCells.length > 1) {
+          commitWsSelection(wsState.previewCells);
+          wsState.anchorCell = null;
+          wsState.previewCells = [];
+        }
+        renderWordSearchUI();
+      });
+    })();
+
+    /* ========================================================================
+       F. WORD OF THE DAY LEXICON
+       ======================================================================== */
+    const LEXICON_ENTRIES = [
+      {
+        word: "Twilight",
+        pos: "noun",
+        def: "The soft, quiet light after sundown when colors turn into pastel ink.",
+        quote: "As though twilight had already fallen over the valley.",
+        src: "Tove Jansson, The Moomins and the Great Flood"
+      },
+      {
+        word: "Apricity",
+        pos: "noun",
+        def: "The gentle warmth of the sun felt on a crisp or chilly day.",
+        quote: "A patch of pale sunshine rested across the veranda steps.",
+        src: "Valley Lexicon"
+      },
+      {
+        word: "Acolyte",
+        pos: "noun",
+        def: "A devoted traveler or keeper who follows a story’s quiet path.",
+        quote: "The acolyte stops at a door marked with a golden bee.",
+        src: "Erin Morgenstern, The Starless Sea"
+      },
+      {
+        word: "Solitude",
+        pos: "noun",
+        def: "Peaceful company with one’s own thoughts and notebooks.",
+        quote: "Sitting quietly in your warmth and your solitude.",
+        src: "Tove Jansson, Moominvalley in November"
+      },
+      {
+        word: "Petrichor",
+        pos: "noun",
+        def: "The pleasant, earthy scent of rain soaking into warm soil.",
+        quote: "After the summer shower passed, the garden smelled of wet leaves and stone.",
+        src: "Meadow Notebook"
+      },
+      {
+        word: "Wanderer",
+        pos: "noun",
+        def: "Someone who travels lightly with a hat, a tune, or a bundle of letters.",
+        quote: "The little wanderers set out before the morning mist lifted.",
+        src: "Tove Jansson, Comet in Moominland"
+      },
+      {
+        word: "Interpretation",
+        pos: "noun",
+        def: "The personal way each reader hears and holds a story.",
+        quote: "A book is an interpretation.",
+        src: "Erin Morgenstern, The Starless Sea"
+      },
+      {
+        word: "Halcyon",
+        pos: "adjective",
+        def: "Calm, golden, and unhurried—like long days by a river.",
+        quote: "Long, unhurried afternoons beside the water.",
+        src: "Storybook Almanac"
+      }
+    ];
+
+    let dailyCursor = -1;
+
+    function todayLexiconIndex() {
+      const now = new Date();
+      const localDay = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
+      return ((localDay % LEXICON_ENTRIES.length) + LEXICON_ENTRIES.length) % LEXICON_ENTRIES.length;
+    }
+
+    function stepDaily(delta) {
+      const todayIdx = todayLexiconIndex();
+      if (delta === 0 || dailyCursor < 0) {
+        dailyCursor = todayIdx;
+      } else {
+        dailyCursor = (dailyCursor + delta + LEXICON_ENTRIES.length) % LEXICON_ENTRIES.length;
+      }
+
+      const item = LEXICON_ENTRIES[dailyCursor];
+      const isToday = dailyCursor === todayIdx && delta === 0;
+      document.getElementById("daily-date").textContent = isToday
+        ? `Today’s Word • ${new Date().toDateString()}`
+        : `Page ${dailyCursor + 1} of ${LEXICON_ENTRIES.length}`;
+      document.getElementById("daily-word").textContent = item.word;
+      document.getElementById("daily-pos").textContent = `(${item.pos})`;
+      document.getElementById("daily-def").textContent = item.def.charAt(0).toUpperCase() + item.def.slice(1);
+      document.getElementById("daily-quote").textContent = `“${item.quote}”`;
+      document.getElementById("daily-src").textContent = `— ${item.src}`;
+      document.getElementById("daily-status").textContent = "";
+    }
+
+    function copyDailyWord() {
+      const item = LEXICON_ENTRIES[dailyCursor >= 0 ? dailyCursor : todayLexiconIndex()];
+      const formatted = `${item.word} (${item.pos}) — ${item.def} “${item.quote}” (${item.src})`;
+      copyTextSafely(formatted, ok => {
+        document.getElementById("daily-status").textContent = ok
+          ? `Copied “${item.word}” to your clipboard.`
+          : "Could not copy automatically.";
+      });
+    }
+
+    /* ========================================================================
+       G. WORD GUESS (WORDLE-STYLE) GAME
+       ======================================================================== */
+    const WORD_BANK = [
+      "STARS",
+      "DREAM",
+      "RIVER",
+      "CLOUD",
+      "HOUSE",
+      "STORY",
+      "LIGHT",
+      "HEART",
+      "WATER",
+      "TRAIL",
+      "MAPLE",
+      "BOOKS",
+      "QUIET",
+      "PEARL"
+    ];
+
+    const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+
+    let wgState = {
+      secret: "STARS",
+      rows: [],
+      current: "",
+      maxGuesses: 6,
+      done: false,
+      justFlipped: false,
+      keyStates: {}
+    };
+
+    function newWordGuess() {
+      const maxByLevel = [8, 6, 5];
+      wgState = {
+        secret: WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)],
+        rows: [],
+        current: "",
+        maxGuesses: maxByLevel[LEVELS.wordguess],
+        done: false,
+        justFlipped: false,
+        keyStates: {}
+      };
+      renderWordGuess(LEVELS.wordguess === 0 ? `Starts with ${wgState.secret[0]}.` : "");
+    }
+
+    function renderWordGuess(msg) {
+      const board = document.getElementById("wg-board");
+      board.innerHTML = "";
+
+      for (let r = 0; r < wgState.maxGuesses; r++) {
+        const submittedRow = wgState.rows[r];
+        for (let c = 0; c < 5; c++) {
+          const tile = document.createElement("div");
+          tile.className = "guess-tile";
+
+          if (submittedRow) {
+            tile.textContent = submittedRow.guess[c];
+            tile.classList.add(submittedRow.marks[c]);
+            if (wgState.justFlipped && r === wgState.rows.length - 1) {
+              tile.classList.add("flip");
+              tile.style.animationDelay = `${c * 0.08}s`;
+            }
+          } else if (r === wgState.rows.length && wgState.current[c]) {
+            tile.textContent = wgState.current[c];
+            tile.classList.add("filled");
+          }
+
+          board.appendChild(tile);
+        }
+      }
+
+      const keypad = document.getElementById("wg-keypad");
+      keypad.innerHTML = "";
+      KEY_ROWS.forEach((rowChars, rIdx) => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "keypad-row";
+
+        if (rIdx === 2) {
+          const enterBtn = document.createElement("button");
+          enterBtn.type = "button";
+          enterBtn.className = "key-btn wide";
+          enterBtn.textContent = "Enter";
+          enterBtn.onclick = () => handleWgKey("ENTER");
+          rowDiv.appendChild(enterBtn);
+        }
+
+        [...rowChars].forEach(ch => {
+          const kBtn = document.createElement("button");
+          kBtn.type = "button";
+          kBtn.className = "key-btn" + (wgState.keyStates[ch] ? " " + wgState.keyStates[ch] : "");
+          kBtn.textContent = ch;
+          kBtn.onclick = () => handleWgKey(ch);
+          rowDiv.appendChild(kBtn);
+        });
+
+        if (rIdx === 2) {
+          const backBtn = document.createElement("button");
+          backBtn.type = "button";
+          backBtn.className = "key-btn wide";
+          backBtn.textContent = "⌫";
+          backBtn.setAttribute("aria-label", "Backspace");
+          backBtn.onclick = () => handleWgKey("BACK");
+          rowDiv.appendChild(backBtn);
+        }
+
+        keypad.appendChild(rowDiv);
+      });
+
+      const status = document.getElementById("wg-status");
+      status.textContent = msg || `Guesses left: ${wgState.maxGuesses - wgState.rows.length}`;
+    }
+
+    function handleWgKey(key) {
+      if (wgState.done) return;
+      wgState.justFlipped = false;
+
+      if (key === "BACK") {
+        wgState.current = wgState.current.slice(0, -1);
+        renderWordGuess();
+        return;
+      }
+
+      if (key === "ENTER") {
+        submitWgGuess();
+        return;
+      }
+
+      if (/^[A-Z]$/.test(key) && wgState.current.length < 5) {
+        wgState.current += key;
+        renderWordGuess();
+      }
+    }
+
+    function submitWgGuess() {
+      const guess = wgState.current;
+      if (guess.length < 5) {
+        renderWordGuess("Type five letters first.");
+        return;
+      }
+
+      const marks = Array(5).fill("x");
+      const remaining = [...wgState.secret];
+      const rank = { x: 1, y: 2, g: 3 };
+
+      for (let i = 0; i < 5; i++) {
+        if (guess[i] === wgState.secret[i]) {
+          marks[i] = "g";
+          remaining[i] = null;
+        }
+      }
+
+      for (let i = 0; i < 5; i++) {
+        if (marks[i] === "x") {
+          const pos = remaining.indexOf(guess[i]);
+          if (pos !== -1) {
+            marks[i] = "y";
+            remaining[pos] = null;
+          }
+        }
+      }
+
+      for (let i = 0; i < 5; i++) {
+        const ch = guess[i];
+        const prev = wgState.keyStates[ch];
+        if (!prev || rank[marks[i]] > rank[prev]) {
+          wgState.keyStates[ch] = marks[i];
+        }
+      }
+
+      wgState.rows.push({ guess, marks });
+      wgState.current = "";
+      wgState.justFlipped = true;
+
+      if (guess === wgState.secret) {
+        wgState.done = true;
+        renderWordGuess(`You guessed ${wgState.secret}!`);
+      } else if (wgState.rows.length >= wgState.maxGuesses) {
+        wgState.done = true;
+        renderWordGuess(`The word was ${wgState.secret}.`);
+      } else {
+        renderWordGuess();
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      const moonGate = document.getElementById("moon-gate");
+      const wgRoom = document.getElementById("view-wordguess");
+      if (!moonGate.classList.contains("gate-unlocked")) return;
+      if (!wgRoom || !wgRoom.classList.contains("active")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const upper = e.key.toUpperCase();
+      if (upper === "ENTER") {
+        e.preventDefault();
+        handleWgKey("ENTER");
+      } else if (upper === "BACKSPACE") {
+        e.preventDefault();
+        handleWgKey("BACK");
+      } else if (/^[A-Z]$/.test(upper)) {
+        e.preventDefault();
+        handleWgKey(upper);
+      }
+    });
+
+    /* ========================================================================
+       H. QUOTE SHELF (BLUEY, THE STARLESS SEA & THE MOOMINS)
+       ======================================================================== */
+    const STORY_QUOTES = {
+      bluey: [
+        {
+          text: "Your legs don’t get as tired when you’re having fun.",
+          src: "Bluey — Chilli, “Piggyback”"
+        },
+        {
+          text: "Run your own race.",
+          src: "Bluey — Chilli, “Baby Race”"
+        },
+        {
+          text: "Sometimes you’re just gonna be bored.",
+          src: "Bluey — Chilli, “Road Trip”"
+        },
+        {
+          text: "I was just saying that to help you be brave.",
+          src: "Bluey — Chilli, “The Sign”"
+        }
+      ],
+      starless: [
+        {
+          text: "There is a door at the bottom of a star-covered sea.",
+          src: "The Starless Sea — Erin Morgenstern"
+        },
+        {
+          text: "Books are always better when read rather than explained.",
+          src: "The Starless Sea — Erin Morgenstern"
+        },
+        {
+          text: "Stories are personal, you relate or you don’t.",
+          src: "The Starless Sea — Erin Morgenstern"
+        }
+      ],
+      moomin: [
+        {
+          text: "Everything looks worse in the dark, you know.",
+          src: "The Moomins — Tove Jansson, The Moomins and the Great Flood"
+        },
+        {
+          text: "It’s funny about paths and rivers.",
+          src: "The Moomins — Tove Jansson, Comet in Moominland"
+        },
+        {
+          text: "Someone who eats pancakes and jam can’t be so awfully dangerous.",
+          src: "The Moomins — Tove Jansson, Finn Family Moomintroll"
+        },
+        {
+          text: "The main thing in life is to know your own mind.",
+          src: "The Moomins — Tove Jansson, Moominsummer Madness"
+        },
+        {
+          text: "I only want to live in peace, plant potatoes and dream!",
+          src: "The Moomins — Tove Jansson"
+        }
+      ]
+    };
+
+    let activeQuoteCat = "all";
+    let lastQuoteItem = null;
+    let currentQuoteItem = null;
+
+    function drawQuote() {
+      const pool = activeQuoteCat === "all"
+        ? [...STORY_QUOTES.bluey, ...STORY_QUOTES.starless, ...STORY_QUOTES.moomin]
+        : STORY_QUOTES[activeQuoteCat];
+
+      let chosen = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && chosen === lastQuoteItem) {
+        chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+      }
+
+      lastQuoteItem = chosen;
+      currentQuoteItem = chosen;
+      document.getElementById("quote-text").textContent = `“${chosen.text}”`;
+      document.getElementById("quote-source").textContent = chosen.src;
+      document.getElementById("quote-status").textContent = "";
+    }
+
+    function copyQuote() {
+      if (!currentQuoteItem) return;
+      const formatted = `“${currentQuoteItem.text}” — ${currentQuoteItem.src}`;
+      copyTextSafely(formatted, ok => {
+        document.getElementById("quote-status").textContent = ok
+          ? "Quote copied to your clipboard."
+          : "Could not copy automatically.";
+      });
+    }
+
+    document.getElementById("quote-tabs").addEventListener("click", e => {
+      const btn = e.target.closest("button[data-cat]");
+      if (!btn) return;
+      activeQuoteCat = btn.dataset.cat;
+      document.querySelectorAll("#quote-tabs button").forEach(b => {
+        b.classList.toggle("active", b === btn);
+      });
+      drawQuote();
+    });
+
+    /* ========================================================================
+       I. INITIALIZE CONTROLS ON LOAD
+       ======================================================================== */
+    buildLevelBar("sudoku-levels", "sudoku", newSudoku);
+    buildLevelBar("ws-levels", "wordsearch", newWordSearch);
+    buildLevelBar("wg-levels", "wordguess", newWordGuess);
+    newSudoku();
+    newWordSearch();
+    stepDaily(0);
+    newWordGuess();
+    drawQuote();
+  </script>
+</body>
+</html>
